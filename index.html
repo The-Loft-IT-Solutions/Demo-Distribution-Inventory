@@ -1170,7 +1170,7 @@ function invSerRows(){
   ORDERS.forEach(o=>{if(o.sers)Object.values(o.sers).forEach(a=>a.forEach(s=>shipped.add(s)))});
   ORDERS.filter(o=>o.sers&&o.status!=="Delivered").forEach(o=>Object.keys(o.sers).forEach(k=>o.sers[k].forEach(sn=>r.push({sn,it:I(k),status:o.status==="Packed"?"Packed":"Out for delivery",where:CUSTNAME(o.cust),ref:o.id}))));
   ITEMS.filter(i=>i.serial).forEach(i=>{const real=(i.sns||[]).filter(s=>!shipped.has(s));real.forEach(sn=>r.push({sn,it:i,status:"In stock",where:WH[i.stock.A>=i.stock.B?"A":"B"],ref:"Inbound"}));
-    if(!real.length){const n=Math.min(Math.round(totalStock(i)),12);for(let k=1;k<=n;k++)r.push({sn:"SN"+i.sku.replace(/\D/g,"")+"-STK-"+String(k).padStart(2,"0"),it:i,status:"In stock",where:WH.A,ref:"Opening stock"})}});
+    if(!real.length){const nA=Math.round(i.stock.A||0),nB=Math.round(i.stock.B||0);for(let k=1;k<=nA+nB;k++)r.push({sn:"SN"+i.sku.replace(/\D/g,"")+"-STK-"+String(k).padStart(2,"0"),it:i,status:"In stock",where:k<=nA?WH.A:WH.B,ref:"Opening stock"})}});
   serialRows().forEach(x=>r.push({sn:x.sn,it:x.it,status:"Delivered",where:CUSTNAME(x.o.cust),ref:x.o.id}));
   return r;
 }
