@@ -1381,6 +1381,7 @@ function pdfPo(id){const p=POS.find(x=>x.id===id),sp=SUP(p.sup);
 function ordSn(o,sku){const it=I(sku);if(o.sers&&o.sers[sku]&&o.sers[sku].length)return o.sers[sku].join(", ");
   if(o.status==="Delivered"&&o.delivered){const a=serialRows().filter(x=>x.o===o&&x.it.sku===sku).map(x=>x.sn);if(a.length)return a.join(", ")}
   return it.serial?"Assigned when scanned out":"Not serial-tracked"}
+const shSn=(s,sku)=>{const a=s.rcv&&s.rcv.serials&&s.rcv.serials[sku];if(a&&a.length)return a.join(", ");return !I(sku).serial?"Not serial-tracked":s.stage>=4?"Received before serial scanning started":"Recorded when scanned at receiving"};
 const snRows=(o,l,cells)=>[cells,{span:"Serial no.:<br>"+esc(ordSn(o,l.sku)).split(", ").join("<br>")}];
 function pdfInv(id){const i=INVOICES.find(x=>x.id===id),o=ORDERS.find(x=>x.id===i.so),bal=i.amount-i.paid;
   pdfDoc("Invoice "+i.id,[["Customer",esc(CUSTNAME(i.cust))],["Sales order",esc(i.so)],["Delivered",dfmt(i.issued)],["Due (Net "+i.terms+")",dfmt(i.due)],["Status",invStatus(i)],["Paid so far",money(i.paid)],["Balance",money(bal)]],
@@ -1396,7 +1397,7 @@ function mgdTable(k){const sk=k+"Size",pk=k+"Page",os=FIL[sk],op=FIL[pk];FIL[sk]
 const PDFL={
  so:{head:["Order","Date","Customer","Item (product no. / model no.)","Qty","Unit price","Amount","Status"],rec:id=>ORDERS.find(x=>x.id===id),lines:o=>o.lines.flatMap(l=>{const it=I(l.sku);return [[o.id,dfmt(o.date),esc(CUSTNAME(o.cust)),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty),money(it.price),money(l.qty*it.price),o.status],{span:"Serial no.:<br>"+esc(ordSn(o,l.sku)).split(", ").join("<br>")}]}),amt:(o,l)=>l.qty*I(l.sku).price},
  po:{head:["PO","Supplier","Item (product no. / model no.)","Qty","Unit cost (PHP)","Amount (PHP)","Status"],rec:id=>POS.find(x=>x.id===id),lines:p=>p.lines.map(l=>{const it=I(l.sku);return [p.id,esc(p.sup),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty),money(l.cost),money(l.qty*l.cost),poStatus(p)]}),amt:(p,l)=>l.qty*l.cost},
- ship:{head:["Shipment","Supplier","ETA","Item (product no. / model no.)","Qty"].concat(can("cost")?["Unit cost","Amount"]:[]),rec:id=>SHIPMENTS.find(x=>x.id===id),lines:s=>s.lines.map(l=>{const it=I(l.sku);return [s.id,esc(s.supplier),dfmt(s.eta),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty)].concat(can("cost")?[money(it.cost),money(l.qty*it.cost)]:[])}),amt:(s,l)=>l.qty*I(l.sku).cost}};
+ ship:{head:["Shipment","Supplier","ETA","Item (product no. / model no.)","Qty"].concat(can("cost")?["Unit cost","Amount"]:[]),rec:id=>SHIPMENTS.find(x=>x.id===id),lines:s=>s.lines.flatMap(l=>{const it=I(l.sku);return [[s.id,esc(s.supplier),dfmt(s.eta),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty)].concat(can("cost")?[money(it.cost),money(l.qty*it.cost)]:[]),{span:"Serial no.:<br>"+esc(shSn(s,l.sku)).split(", ").join("<br>")}]}),amt:(s,l)=>l.qty*I(l.sku).cost}};
 function pdfLines(t,name){const X=PDFL[t.dataset.lines],ids=tblRows(t).filter(r=>r.length>1).slice(1).map(r=>r[0].trim()),rows=[];let sum=0,n=0;
   ids.forEach(id=>{const r=X.rec(id);if(!r)return;X.lines(r).forEach(x=>{rows.push(x)});r.lines.forEach(l=>{sum+=X.amt(r,l);n++})});
   const tot=X.head.map(()=>"");tot[0]="Total ("+n+" item lines)";if(t.dataset.lines!=="ship"||can("cost"))tot[X.head.length-(t.dataset.lines==="so"?2:t.dataset.lines==="po"?2:1)]=money(sum);
@@ -1406,7 +1407,7 @@ function tblPdf(t,name){if(t.dataset.lines&&PDFL[t.dataset.lines])return pdfLine
   pdfDoc(ttl,[["Report",esc(name||PAGES[page])],["Rows",String(body.length)]],head.map(esc),body.map(r=>r.map(esc)),["Total rows",String(body.length)],"",true)}
 const LH=["Item (product no. / model no.)","SKU","Description"];
 const LINEX={so:{head:LH.concat(["Line qty","Unit price","Line amount","Serial numbers"]),get:id=>{const o=ORDERS.find(x=>x.id===id);return o?o.lines.map(l=>{const it=I(l.sku);return [it.name,it.sku,it.desc||"",fq(l.sku,l.qty),money(it.price),money(l.qty*it.price),ordSn(o,l.sku)]}):[]}},
- ship:{head:LH.concat(["Line qty"]).concat(can("cost")?["Unit cost","Line amount"]:[]),get:id=>{const s=SHIPMENTS.find(x=>x.id===id);return s?s.lines.map(l=>{const it=I(l.sku);return [it.name,it.sku,it.desc||"",fq(l.sku,l.qty)].concat(can("cost")?[money(it.cost),money(l.qty*it.cost)]:[])}):[]}},
+ ship:{head:LH.concat(["Line qty"]).concat(can("cost")?["Unit cost","Line amount"]:[]).concat(["Serial numbers"]),get:id=>{const s=SHIPMENTS.find(x=>x.id===id);return s?s.lines.map(l=>{const it=I(l.sku);return [it.name,it.sku,it.desc||"",fq(l.sku,l.qty)].concat(can("cost")?[money(it.cost),money(l.qty*it.cost)]:[]).concat([shSn(s,l.sku)])}):[]}},
  po:{head:LH.concat(["Line qty","Unit cost (PHP)","Line amount (PHP)"]),get:id=>{const p=POS.find(x=>x.id===id);return p?p.lines.map(l=>{const it=I(l.sku);return [it.name,it.sku,it.desc||"",fq(l.sku,l.qty),money(l.cost),money(l.qty*l.cost)]}):[]}}};
 function xRows(t){const base=tblRows(t).filter(r=>r.length>1),X=LINEX[t.dataset.lines];if(!X||!base.length)return base;const out=[base[0].concat(X.head)];
   base.slice(1).forEach(r=>{const ls=X.get(r[0].trim());if(!ls.length)out.push(r.concat(X.head.map(()=>"")));else ls.forEach(l=>out.push(r.concat(l)))});return out}
