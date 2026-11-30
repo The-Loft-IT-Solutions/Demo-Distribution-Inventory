@@ -1381,7 +1381,7 @@ function pdfPo(id){const p=POS.find(x=>x.id===id),sp=SUP(p.sup);
 function ordSn(o,sku){const it=I(sku);if(o.sers&&o.sers[sku]&&o.sers[sku].length)return o.sers[sku].join(", ");
   if(o.status==="Delivered"&&o.delivered){const a=serialRows().filter(x=>x.o===o&&x.it.sku===sku).map(x=>x.sn);if(a.length)return a.join(", ")}
   return it.serial?"Assigned when scanned out":"Not serial-tracked"}
-const snRows=(o,l,cells)=>[cells,{span:"Serial no.: "+esc(ordSn(o,l.sku))}];
+const snRows=(o,l,cells)=>[cells,{span:"Serial no.:<br>"+esc(ordSn(o,l.sku)).split(", ").join("<br>")}];
 function pdfInv(id){const i=INVOICES.find(x=>x.id===id),o=ORDERS.find(x=>x.id===i.so),bal=i.amount-i.paid;
   pdfDoc("Invoice "+i.id,[["Customer",esc(CUSTNAME(i.cust))],["Sales order",esc(i.so)],["Delivered",dfmt(i.issued)],["Due (Net "+i.terms+")",dfmt(i.due)],["Status",invStatus(i)],["Paid so far",money(i.paid)],["Balance",money(bal)]],
   ["Item (product no. / model no.)","Qty","Unit price","Amount"],(o?o.lines:[]).flatMap(l=>snRows(o,l,[esc(I(l.sku).name),fq(l.sku,l.qty),money(I(l.sku).price),money(l.qty*I(l.sku).price)])),["Invoice amount","","",money(i.amount)],i.credits?"Credit notes applied: "+money(i.credits)+".":"")}
@@ -1394,7 +1394,7 @@ const DOCPG=["purchasing","sales","collections","inbound","reports"],TABK={sales
 const docPdf=()=>DOCPG.includes(page)&&!(page==="purchasing"&&FIL.purTab==="Suppliers");
 function mgdTable(k){const sk=k+"Size",pk=k+"Page",os=FIL[sk],op=FIL[pk];FIL[sk]=1e9;FIL[pk]=0;let h;try{h=TBL[k]()}finally{FIL[sk]=os;FIL[pk]=op}const d=document.createElement("div");d.innerHTML=h;return d.querySelector("table")}
 const PDFL={
- so:{head:["Order","Date","Customer","Item (product no. / model no.)","Qty","Unit price","Amount","Status"],rec:id=>ORDERS.find(x=>x.id===id),lines:o=>o.lines.flatMap(l=>{const it=I(l.sku);return [[o.id,dfmt(o.date),esc(CUSTNAME(o.cust)),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty),money(it.price),money(l.qty*it.price),o.status],{span:"Serial no.: "+esc(ordSn(o,l.sku))}]}),amt:(o,l)=>l.qty*I(l.sku).price},
+ so:{head:["Order","Date","Customer","Item (product no. / model no.)","Qty","Unit price","Amount","Status"],rec:id=>ORDERS.find(x=>x.id===id),lines:o=>o.lines.flatMap(l=>{const it=I(l.sku);return [[o.id,dfmt(o.date),esc(CUSTNAME(o.cust)),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty),money(it.price),money(l.qty*it.price),o.status],{span:"Serial no.:<br>"+esc(ordSn(o,l.sku)).split(", ").join("<br>")}]}),amt:(o,l)=>l.qty*I(l.sku).price},
  po:{head:["PO","Supplier","Item (product no. / model no.)","Qty","Unit cost (PHP)","Amount (PHP)","Status"],rec:id=>POS.find(x=>x.id===id),lines:p=>p.lines.map(l=>{const it=I(l.sku);return [p.id,esc(p.sup),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty),money(l.cost),money(l.qty*l.cost),poStatus(p)]}),amt:(p,l)=>l.qty*l.cost},
  ship:{head:["Shipment","Supplier","ETA","Item (product no. / model no.)","Qty"].concat(can("cost")?["Unit cost","Amount"]:[]),rec:id=>SHIPMENTS.find(x=>x.id===id),lines:s=>s.lines.map(l=>{const it=I(l.sku);return [s.id,esc(s.supplier),dfmt(s.eta),esc(it.name)+" "+esc(it.desc||""),fq(l.sku,l.qty)].concat(can("cost")?[money(it.cost),money(l.qty*it.cost)]:[])}),amt:(s,l)=>l.qty*I(l.sku).cost}};
 function pdfLines(t,name){const X=PDFL[t.dataset.lines],ids=tblRows(t).filter(r=>r.length>1).slice(1).map(r=>r[0].trim()),rows=[];let sum=0,n=0;
