@@ -87,6 +87,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin-bottom:12px}
 .daterange input{min-height:38px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:#fff;font:inherit;color:inherit}
 .rolebox{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
 .rolebox select{min-height:36px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px;color:var(--ink,#1B1F2E)}
+.rolebox select{min-height:44px}
 @media(max-width:700px){.rolebox{font-size:0}.rolebox select{font-size:12px;max-width:120px}}
 label.f input,label.f select{display:block;width:100%;margin-top:4px;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-weight:400}
 .grid2{display:grid;gap:0 14px;grid-template-columns:1fr}
@@ -140,14 +141,14 @@ label.f input,label.f select{display:block;width:100%;margin-top:4px;min-height:
 #side{background:var(--primary);color:#D4D8E4;position:sticky;top:0;height:100vh;overflow:auto;padding:18px 12px;z-index:70}
 #side .brand{color:#fff;padding:4px 8px 18px}
 #side .grp{font-size:12px;color:#9AA0B4;padding:14px 10px 6px}
-#side button.nl{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border-radius:8px;text-align:left;font-weight:500}
+#side button.nl{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:8px;text-align:left;font-weight:500}
 #side button.nl:hover{background:#2A2E3D}
 #side button.nl.active{background:#2A2E3D;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
 #sideBack{position:fixed;inset:0;background:rgba(20,22,30,.55);z-index:65;display:none}
 .main{min-width:0}
 .top{display:flex;align-items:center;gap:12px;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30}
 .top h1{font-size:22px;margin-right:auto}
-.top .search{position:relative}.top .search input{min-height:40px;width:220px;padding:0 12px 0 36px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
+.top .search{position:relative}.top .search input{min-height:44px;width:220px;padding:0 12px 0 36px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
 .top .search svg{position:absolute;left:10px;top:11px;color:var(--muted)}
 #hamb{display:none}
 #page{padding:24px}
@@ -212,6 +213,7 @@ td.num,th.num{text-align:right}
 .toolbar input[type=search]{flex:1 1 220px;max-width:360px;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:#fff}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-sm,.filters button{min-height:44px}.tbar input,.tbar button,.pager select,.daterange input,.toolbar input[type=search],#page select,#page input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]){min-height:44px!important}
 @media(max-width:820px){#side{padding-bottom:96px}#page select,#page input:not([type=checkbox]):not([type=radio]){min-height:44px!important;height:auto}#side button.nl,#side button.sb{min-height:44px}#side button.nl[data-sub]::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}#side button.nl[aria-expanded="true"]::after{transform:rotate(-135deg)}#side .subm{margin:2px 0 6px 18px;padding-left:10px;border-left:2px solid #3A3F52}#side button.sb{display:flex;align-items:center;width:100%;padding:0 12px;border-radius:8px;text-align:left;font-weight:500;color:#D4D8E4}#side button.sb:hover,#side button.sb.active{background:#2A2E3D;color:#fff}#side button.sb.active{font-weight:600}.btn-sm,.filters button,.toolbar input[type=search]{min-height:44px}input:not([type=checkbox]):not([type=radio]):not([type=file]),select{min-height:44px}.tbar input,.tbar button,.pager select{min-height:44px!important}input[type=checkbox],input[type=radio]{width:22px;height:22px}label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;align-items:center;gap:10px;min-height:44px}}
 .tr-total td{font-weight:600;background:var(--mutebg)}
 .cartbtn{white-space:nowrap}
@@ -2007,19 +2009,20 @@ function leadModal(id){
   <div class="grid2"><label class="f">Stage<select id="ldStage">${LSTAGES.map(x=>`<option ${x===l.stage?"selected":""}>${x}</option>`).join("")}</select></label><label class="f">Next follow-up<input id="ldFollow" type="date" value="${l.follow?ymdv(l.follow):""}"></label></div>
   <label class="f">Log a call or note<textarea id="ldNote" rows="2" placeholder="What was discussed?"></textarea></label>
   <h4 style="margin:10px 0 6px">History</h4><ul class="feed">${l.notes.slice().reverse().map(n=>`<li><span class="dot"></span><div>${esc(n.t)}<small>${dfmt(n.d)}</small></div></li>`).join("")||`<li><div>No calls logged yet.<small></small></div></li>`}</ul>`,
-  `<button class="btn btn-ghost" data-act="modal-close">Close</button>${!l.app&&l.stage!=="Lost"?`<button class="btn btn-ghost" data-act="lead-conv" data-id="${l.id}">Convert to customer</button>`:""}<button class="btn btn-accent" data-act="lead-save" data-id="${l.id}">Save</button>`);
+  `<button class="btn btn-ghost" data-act="modal-close">Close</button><button class="btn btn-ghost" data-act="lead-edit" data-id="${l.id}">Edit details</button>${!l.app&&l.stage!=="Lost"?`<button class="btn btn-ghost" data-act="lead-conv" data-id="${l.id}">Convert to customer</button>`:""}<button class="btn btn-accent" data-act="lead-save" data-id="${l.id}">Save</button>`);
 }
 function leadSave(id){const l=LEADS.find(x=>x.id===id),n=$("#ldNote").value.trim(),f=$("#ldFollow").value;
   l.stage=$("#ldStage").value;l.follow=f?new Date(f+"T00:00:00"):null;if(n)l.notes.push({d:addDays(0),t:n});closeModal();toast(l.store+" updated: "+l.stage+".");renderPage()}
 function leadConv(id){const l=LEADS.find(x=>x.id===id);const a={id:"APP-"+(++appSeq),date:addDays(0),name:l.contact,company:l.store,email:"",mobile:l.phone,type:l.type,terms:l.terms,status:"Pending"};
   APPS.push(a);l.app=a.id;l.stage="Credit review";l.notes.push({d:addDays(0),t:"Converted to customer application "+a.id+"."});closeModal();toast("Application "+a.id+" created from "+l.store+". Review it in Customers.");renderPage()}
-function leadNew(){openModal("New lead",`<label class="f">Store or company<input id="lnStore" placeholder="Business name"></label>
-  <div class="grid2"><label class="f">Type<select id="lnType"><option>Retailer</option><option>Sub-distributor</option><option>Institution</option></select></label><label class="f">City<input id="lnCity"></label></div>
-  <div class="grid2"><label class="f">Contact person<input id="lnContact"></label><label class="f">Mobile<input id="lnPhone" placeholder="+63"></label></div>
-  <div class="grid2"><label class="f">Source<select id="lnSrc">${LSRC.map(x=>`<option>${x}</option>`).join("")}</select></label><label class="f">Expected monthly volume (PHP)<input id="lnVol" type="number" min="0" value="100000"></label></div>
-  <div class="grid2"><label class="f">Credit limit asked (PHP)<input id="lnLimit" type="number" min="0" value="100000"></label><label class="f">Terms asked<select id="lnTerms"><option value="15">Net 15</option><option value="30" selected>Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option></select></label></div>`,
-  `<button class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-accent" data-act="lead-create">Add lead</button>`)}
-function leadCreate(){const st=$("#lnStore").value.trim();if(!st){toast("Enter the store or company name.");return}
+function leadNew(eid){const E=eid?LEADS.find(x=>x.id===eid):null,v=k=>E?esc(String(E[k]==null?"":E[k])):"";openModal(E?"Edit lead":"New lead",`<label class="f">Store or company<input id="lnStore" placeholder="Business name" value="${v("store")}"></label>
+  <div class="grid2"><label class="f">Type<select id="lnType">${["Retailer","Sub-distributor","Institution"].map(x=>`<option ${E&&E.type===x?"selected":""}>${x}</option>`).join("")}</select></label><label class="f">City<input id="lnCity" value="${E&&E.city!=="Not set"?v("city"):""}"></label></div>
+  <div class="grid2"><label class="f">Contact person<input id="lnContact" value="${E&&E.contact!=="Not set"?v("contact"):""}"></label><label class="f">Mobile<input id="lnPhone" placeholder="+63" value="${v("phone")}"></label></div>
+  <div class="grid2"><label class="f">Source<select id="lnSrc">${LSRC.map(x=>`<option ${E&&E.src===x?"selected":""}>${x}</option>`).join("")}</select></label><label class="f">Expected monthly volume (PHP)<input id="lnVol" type="number" min="0" value="${E?E.vol:100000}"></label></div>
+  <div class="grid2"><label class="f">Credit limit asked (PHP)<input id="lnLimit" type="number" min="0" value="${E?E.limit:100000}"></label><label class="f">Terms asked<select id="lnTerms">${[15,30,45,60].map(x=>`<option value="${x}" ${x===(E?E.terms:30)?"selected":""}>Net ${x}</option>`).join("")}</select></label></div>`,
+  `<button class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-accent" data-act="lead-create" data-id="${eid||""}">${E?"Save changes":"Add lead"}</button>`)}
+function leadCreate(eid){const st=$("#lnStore").value.trim();if(!st){toast("Enter the store or company name.");return}
+  if(eid){const l=LEADS.find(x=>x.id===eid);Object.assign(l,{store:st,type:$("#lnType").value,city:$("#lnCity").value.trim()||"Not set",contact:$("#lnContact").value.trim()||"Not set",phone:$("#lnPhone").value.trim(),vol:+$("#lnVol").value||0,terms:+$("#lnTerms").value,limit:+$("#lnLimit").value||0,src:$("#lnSrc").value});closeModal();toast(st+" updated.");renderPage();return}
   LEADS.push({id:"LD-"+(++ldSeq),store:st,type:$("#lnType").value,city:$("#lnCity").value.trim()||"Not set",contact:$("#lnContact").value.trim()||"Not set",phone:$("#lnPhone").value.trim(),vol:+$("#lnVol").value||0,terms:+$("#lnTerms").value,limit:+$("#lnLimit").value||0,src:$("#lnSrc").value,stage:"New",follow:addDays(1),notes:[]});closeModal();toast("Lead added to New.");renderPage()}
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
@@ -2051,7 +2054,7 @@ document.addEventListener("click",e=>{
   else if(a==="stmt")stmtModal(id);
   else if(a==="stmt-send"){closeModal();toast("Statement sent to accounts@customer.example.")}
   else if(a==="remind")remind(id);
-  else if(a==="lead")leadModal(id);else if(a==="lead-new")leadNew();else if(a==="lead-create")leadCreate();else if(a==="lead-save")leadSave(id);else if(a==="lead-conv")leadConv(id);
+  else if(a==="lead")leadModal(id);else if(a==="lead-new")leadNew();else if(a==="lead-create")leadCreate(id);else if(a==="lead-edit")leadNew(id);else if(a==="lead-save")leadSave(id);else if(a==="lead-conv")leadConv(id);
   else if(a==="pdc")pdcMove(id,+t.dataset.k,t.dataset.to);
   else if(a==="rc-sim")recvSim();else if(a==="rc-all")recvAll();else if(a==="rc-confirm")recvConfirm(id);else if(a==="pk-sim")pckSim();else if(a==="pk-all")pckAll();else if(a==="pk-confirm")pckConfirm(id);else if(a==="so-addrow"){$("#soRows").insertAdjacentHTML("beforeend",nsRowFn(nsN++));const r=$("#soRows").lastElementChild;r.scrollIntoView({block:"nearest"});r.querySelector("select").focus()}else if(a==="trf-new")trfNew();else if(a==="trf-create")trfCreate();else if(a==="trf-recv")trfRecv(id);
   else if(a==="sheet-close")sheetClose();
