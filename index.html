@@ -297,7 +297,7 @@ td.num,th.num{text-align:right}
     </div>
   </div></section>
   <section class="sec" id="p-catalog" style="padding-top:0"><div class="in">
-    <h2 class="display">Catalog</h2><p class="lead">Prices are per piece. Availability updates as stock arrives from port and leaves for delivery.</p>
+    <h2 class="display">Catalog</h2><p class="lead">Prices are per unit of sale. Availability updates as stock arrives from port and leaves for delivery.</p>
     <div class="toolbar"><input type="search" data-q="cat" placeholder="Search products" aria-label="Search products"><select id="pcat" data-chg="catsel" aria-label="Category" style="min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:#fff"></select></div>
     <div class="prods" id="prods"></div><div class="pager" id="pmore"></div>
   </div></section>
@@ -1281,7 +1281,7 @@ function itemSave(sku){
   if(HASEXP?!(pn||model||nd):(!pn||!model)){toast(HASEXP?"Enter a description, product number or model number.":"Enter the product number and the model number.");return}
   if(model&&ITEMS.some(x=>x!==i&&(x.model||"").toLowerCase()===model.toLowerCase())){toast("Model number "+model+" is already used by another item.");return}
   const cost=$("#neCost")?parseFloat($("#neCost").value)||0:i.cost,price=parseFloat($("#nePrice").value)||0;
-  if(cost<=0||price<=0){toast("Enter the cost and selling price per piece.");return}
+  if(cost<=0||price<=0){toast("Enter the cost and selling price per "+(HASEXP?"stock unit":"piece")+".");return}
   const ch=[];const set=(k,v,l)=>{if(i[k]!==v){ch.push(l);i[k]=v}};
   if(i.desc!==nd&&!(i.desc===undefined&&i.name===nd)){ch.push("description");i.desc=nd;if(!Object.getOwnPropertyDescriptor(i,"name").get)i.name=nd}if(HASEXP){set("storage",$("#neSto").value,"storage");set("tax",$("#neTax").value,"tax status")}set("pn",pn,"product no.");set("model",model,"model no.");set("cat",$("#neCat").value,"category");set("serial",$("#neSer").value==="yes","serial tracking");
   set("reorder",Math.max(0,parseFloat($("#neRe").value)||0),"reorder level");set("warr",Math.max(0,parseInt($("#neWar").value)||0),"warranty");set("cost",cost,"cost");set("price",price,"price");
