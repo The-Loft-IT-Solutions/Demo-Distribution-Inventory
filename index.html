@@ -670,7 +670,7 @@ const APPS=[
  {id:"APP-102",date:addDays(-2),name:"Applicant 2",company:"Applicant Trading B",email:"owner@applicant-b.example",mobile:"+63 900 000 0002",type:"Sub-distributor",terms:60,status:"Pending"},
  {id:"APP-101",date:addDays(-6),name:"Applicant 1",company:"Applicant Mart C",email:"owner@applicant-c.example",mobile:"+63 900 000 0001",type:"Retailer",terms:45,status:"Rejected",note:"Business registration documents were incomplete."}
 ]; let appSeq=103;
-const TYPE_LIMIT={Retailer:100000,"Sub-distributor":250000,Institution:200000};
+const TYPE_LIMIT={Retailer:100000,"Sub-distributor":250000,Institution:200000,Distributor:500000,"Own store":500000};
 const VEHICLES=[
  {id:"VH-1",plate:"NAA 1234",type:"Closed van",cap:300,driver:"Driver A",maint:false},
  {id:"VH-2",plate:"NBB 5678",type:"6-wheeler truck",cap:800,driver:"Driver B",maint:false},
@@ -1640,7 +1640,7 @@ function rtvPanel(){
 function custNew(eid){
   const E=eid?CUSTS[eid]:null;
   openModal(E?"Edit customer":"Add customer",`<div class="grid2"><label class="f">Company name<input id="ncName" value="${E?esc(E.name):""}"></label><label class="f">Contact person<input id="ncContact" value="${E?esc(E.contact||""):""}"></label><label class="f">Email<input id="ncEmail" type="email" placeholder="name@company.example" value="${E?esc(E.email||""):""}"></label><label class="f">Mobile<input id="ncMobile" placeholder="+63 900 000 0000" value="${E?esc(E.mobile||""):""}"></label>
-  <label class="f">Business type<select id="ncType" data-chg="cntype">${Object.keys(TYPE_LIMIT).map(t=>`<option ${E&&E.type===t?"selected":""}>${t}</option>`).join("")}</select></label><label class="f">Payment terms<select id="ncTerms">${[15,30,45,60].map(t=>`<option value="${t}" ${t===(E?E.terms:30)?"selected":""}>Net ${t} days</option>`).join("")}</select></label>
+  <label class="f">Business type<select id="ncType" data-chg="cntype">${Object.keys(TYPE_LIMIT).map(t=>`<option ${E&&E.type===t?"selected":""}>${t}</option>`).join("")}</select></label><label class="f">Payment terms<select id="ncTerms">${[0,15,30,45,60].map(t=>`<option value="${t}" ${t===(E?E.terms:30)?"selected":""}>${t?"Net "+t+" days":"No terms (own store)"}</option>`).join("")}</select></label>
   <label class="f">Credit limit (PHP)<input id="ncLimit" type="number" min="0" value="${E?E.limit:TYPE_LIMIT.Retailer}"></label></div><p class="note">Use this for customers you onboard yourselves, such as an existing account. Customers who apply on the portal are approved under Applications.</p>`,
   `<button class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-accent" data-act="cust-create" data-id="${eid||""}">${E?"Save changes":"Save customer"}</button>`);
 }
