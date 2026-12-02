@@ -423,14 +423,14 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---------- demo options: sample data, warehouses, import costs ---------- */
-const CFG=(()=>{const c={data:"electronics",wh:1,imports:0};let st={};try{st=JSON.parse(localStorage.getItem("loftdemo.cfg")||"{}")}catch(e){}
+const CFG=(()=>{const c={data:"both",wh:1,imports:0};let st={};try{st=JSON.parse(localStorage.getItem("loftdemo.cfg")||"{}")}catch(e){}
   Object.assign(c,st);try{const q=new URLSearchParams(location.search);if(q.get("data"))c.data=q.get("data");if(q.get("wh"))c.wh=+q.get("wh");if(q.get("imports")!==null&&q.get("imports")!=="")c.imports=+q.get("imports")}catch(e){}
-  c.data="electronics";c.wh=c.wh===2?2:1;c.imports=c.imports?1:0;return c})();
+  c.data=c.data==="electronics"?"electronics":"both";c.wh=c.wh===2?2:1;c.imports=c.imports?1:0;return c})();
 const MULTI=CFG.wh===2, IMP=!!CFG.imports;
 /* ---------- sample data (generic, relative to today) ---------- */
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const R=rng(20261127), ri=(a,b)=>a+Math.floor(R()*(b-a+1));
-const UOMS=[{n:"Piece",s:"pc",p:"pcs"}];
+const UOMS=[{n:"Piece",s:"pc",p:"pcs"},{n:"Pack",s:"pack",p:"packs"},{n:"Case",s:"case",p:"cases"},{n:"Pallet",s:"pallet",p:"pallets"},{n:"Sack",s:"sack",p:"sacks"},{n:"Tray",s:"tray",p:"trays"},{n:"Kilogram",s:"kg",p:"kg"}];
 const uom=n=>UOMS.find(x=>x.n===n)||{n,s:String(n).toLowerCase(),p:String(n).toLowerCase()};
 const rnd=q=>Math.round(q*1e6)/1e6;
 const ul=(n,q)=>Math.abs(q-1)<1e-9?uom(n).s:uom(n).p;
@@ -453,7 +453,8 @@ function uRefresh(selId,itemId){const i=I($("#"+itemId).value),el=$("#"+selId);i
 const qtyOf=(itemId,qId,uId,min)=>{const i=I($("#"+itemId).value),v=parseFloat($("#"+qId).value)||0,u=$("#"+uId).value;return toStock(i,u,Math.max(min,v))};
 const CATS={Beverages:1,"Canned Goods":1,Snacks:1,"Dry Goods":1,Household:0,"Personal Care":0,Packaging:0};
 const SHELF={Beverages:240,"Canned Goods":540,Snacks:180,"Dry Goods":360};
-const Bt=(lot,d,a,b)=>({lot,exp:d===null?null:addDays(d),q:{A:a,B:b}});
+const Bt=(lot,d,a,b,c)=>({lot,exp:d===null?null:addDays(d),q:{A:a,B:b},cost:c});
+const bcost=(b,i)=>b.cost==null?i.cost:b.cost;
 function useCode(it){it.desc=it.name;Object.defineProperty(it,"name",{get(){return (this.pn||"-")+" / "+(this.model||"-")},set(v){this.desc=v},configurable:true,enumerable:true});return it}
 function mk(sku,name,cat,cost,price,reorder,batches){const pm=/\((\d+) pcs\/case\)/.exec(name),pl=/pallet pack/.test(name);
   const it={sku,name,cat,food:!!CATS[cat],shelf:SHELF[cat]||0,cost,price,reorder,batches,uom:pl?"Pallet":"Case",alts:pl?[{u:"Case",per:40}]:pm?[{u:"Piece",per:+pm[1]}]:[]};Object.defineProperty(it,"stock",{get(){return{A:it.batches.reduce((n,b)=>n+b.q.A,0),B:it.batches.reduce((n,b)=>n+b.q.B,0)}}});return it}
@@ -504,14 +505,54 @@ const ELEC=[
       ITEMS.push(it)});
   }
 })();
+const NEL=ITEMS.length;
+if(CFG.data==="both"){
+  /* groceries and perishables: [name, category, cost per stock unit, price per stock unit, reorder, stock unit, other units, storage, tax status, shelf days, sold by weight, batches] */
+  [["Pork Longanisa 500 g pack","Meat and Frozen",2700,3500,6,"Case",[{u:"Pack",per:20}],"Frozen","VATable",90,false,[["L2611",60,14,0,2700],["L2612",12,5,0,2820]]],
+   ["Cooking Oil 1 L bottle","Cooking Essentials",1260,1560,20,"Case",[{u:"Piece",per:12}],"Ambient","VATable",365,false,[["L2609",250,40,0,1260],["L2610",300,22,0,1296]]],
+   ["Red Onions","Fresh Produce",2250,2875,6,"Sack",[{u:"Kilogram",per:25}],"Ambient","VAT-exempt",30,true,[["L2611",21,12,0,2250],["L2612",9,5,0,2400]]],
+   ["Fresh Eggs Medium, tray of 30","Fresh Produce",2400,2900,5,"Case",[{u:"Tray",per:12}],"Chilled","VAT-exempt",28,false,[["L2611",20,9,0,2400],["L2612",6,4,0,2480]]],
+   ["Instant Noodles 55 g pack","Dry Goods",528,672,15,"Case",[{u:"Pack",per:48}],"Ambient","VATable",270,false,[["L2608",180,60,0,528],["L2610",240,34,0,540]]],
+   ["White Rice 25 kg","Dry Goods",1150,1400,20,"Sack",[{u:"Kilogram",per:25}],"Ambient","VAT-exempt",365,true,[["L2610",300,70,0,1150],["L2611",340,45,0,1190]]]
+  ].forEach((g,n)=>{const sku="SKU-"+(2001+n),tag=sku.slice(4);CATS[g[1]]=1;SHELF[g[1]]=g[9];
+    const it=mk(sku,g[0],g[1],g[2],g[3],g[4],g[11].map(b=>Bt(b[0]+"-"+tag,b[1],b[2],b[3],b[4])));
+    it.uom=g[5];it.alts=g[6];it.storage=g[7];it.tax=g[8];it.shelf=g[9];it.weighed=g[10];it.food=true;ITEMS.push(it)});
+}
 const I=sku=>ITEMS.find(i=>i.sku===sku);
+/* ---------- groceries: storage, tax, temperature, labels ---------- */
+const stor=i=>i.storage||"Ambient", taxOf=i=>i.tax||"VATable", cold=i=>stor(i)!=="Ambient";
+function vatInfo(o){let v=0,e=0;o.lines.forEach(l=>{const it=I(l.sku),a=l.qty*it.price;if(taxOf(it)==="VAT-exempt")e+=a;else v+=a});const base=v/1.12;return{base,tax:v-base,ex:e,label:v&&e?"VATable and VAT-exempt sale":e?"VAT-exempt sale":"VATable sale"}}
+const vatRows=o=>HASEXP&&o?(i=>`<div><span>VATable sales (excl. VAT)</span><span>${money(i.base)}</span></div><div><span>VAT 12%</span><span>${money(i.tax)}</span></div><div><span>VAT-exempt sales</span><span>${money(i.ex)}</span></div>`)(vatInfo(o)):"";
+const vatMeta=o=>HASEXP&&o?(i=>[["Sale type",i.label],["VATable sales (excl. VAT)",money(i.base)],["VAT 12%",money(i.tax)],["VAT-exempt sales",money(i.ex)]])(vatInfo(o)):[];
+function tmpIn(T,items,w,what){const rows=items.filter(cold);if(!rows.length)return "";
+  return `<div style="margin-top:12px"><h4 style="margin:0 0 4px">Temperature check (optional)</h4><p class="note" style="margin:0 0 6px">For chilled and frozen items. Leave blank to skip. A fail is recorded and flagged, but it never blocks ${what}.</p><div class="tw"><table><tbody>${rows.map(i=>{const t=T[i.sku]||{};return `<tr><td>${esc(i.desc||i.name)}<br><span class="note">${stor(i)}</span></td><td><input type="number" step="0.1" placeholder="Temp in °C" value="${t.c===undefined?"":esc(t.c)}" data-chg="tmp" data-w="${w}" data-id="${i.sku}" data-k="c" style="width:110px" aria-label="Temperature in degrees Celsius"></td><td><select data-chg="tmp" data-w="${w}" data-id="${i.sku}" data-k="r" aria-label="Result">${["","Pass","Fail"].map(x=>`<option value="${x}" ${t.r===x?"selected":""}>${x||"Not recorded"}</option>`).join("")}</select></td></tr>`}).join("")}</tbody></table></div></div>`}
+function tmpSum(T){const a=Object.keys(T||{}).filter(k=>T[k]&&(T[k].c!==undefined&&T[k].c!==""||T[k].r));if(!a.length)return "";
+  return `<p class="note" style="margin:6px 0 0">Temperature: ${a.map(k=>esc(I(k).desc||I(k).name)+" "+(T[k].c!==undefined&&T[k].c!==""?esc(T[k].c)+" °C ":"")+(T[k].r?(T[k].r==="Fail"?"FAIL (flagged, not blocked)":T[k].r):"")).join("; ")}.</p>`}
+const C128=["11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100", "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100", "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110", "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110", "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010", "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110", "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010", "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110", "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110", "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010", "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000", "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000", "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010", "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100", "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110", "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000", "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110", "11110101110", "11010000100", "11010010000", "11010011100"],C128STOP="1100011101011";
+function c128(txt){const v=[104];let sum=104;for(let k=0;k<txt.length;k++){const c=txt.charCodeAt(k)-32;if(c<0||c>94)continue;v.push(c);sum+=c*(v.length-1)}v.push(sum%103);return v.map(x=>C128[x]).join("")+C128STOP}
+function bcSvg(txt,h){const b=c128(txt);let x=10,r="";for(let k=0;k<b.length;){let j=k;while(j<b.length&&b[j]===b[k])j++;if(b[k]==="1")r+=`<rect x="${x}" y="0" width="${j-k}" height="${h}"/>`;x+=j-k;k=j}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b.length+20} ${h}" width="100%" height="${h}" preserveAspectRatio="none" fill="#000" role="img" aria-label="Barcode ${esc(txt)}">${r}</svg>`}
+let LBL=null;
+function labelHtml(){const i=I(LBL.sku),b=i.batches.find(x=>x.lot===LBL.lot)||i.batches[0],wt=!!i.weighed,per=wt?perOf(i,i.alts[0].u):1,ppk=i.price/per,kg=LBL.kg||0,
+  body="95"+i.sku.replace(/\D/g,"").padStart(11,"0");let sm=0;for(let k=0;k<13;k++)sm+=+body[12-k]*(k%2?1:3);
+  const gtin=body+(10-sm%10)%10,d=b.exp,ymd=d?String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"):"",w6=String(Math.round(kg*1000)).padStart(6,"0");
+  const data="01"+gtin+(wt?"3103"+w6:"")+(ymd?"17"+ymd:"")+"10"+b.lot,hr="(01) "+gtin+(wt?" (3103) "+w6:"")+(ymd?" (17) "+ymd:"")+" (10) "+b.lot;
+  return `<div style="width:300px;border:1px solid #222;border-radius:4px;padding:8px 10px;background:#fff;color:#111;font:12px/1.35 Arial,sans-serif;display:inline-block;vertical-align:top;margin:0 8px 8px 0;page-break-inside:avoid"><div style="font-weight:700;font-size:14px">${esc(i.desc||i.name)}</div><div style="display:flex;justify-content:space-between;gap:8px;margin:2px 0 6px"><span>${wt?"Net weight "+kg.toFixed(3)+" kg":"Per "+uom(i.uom).s}</span><b style="font-size:15px">${money(wt?ppk*kg:i.price)}</b></div>${wt?`<div style="color:#444;margin:-4px 0 4px">${money(ppk)} per kg</div>`:""}${bcSvg(data,46)}<div style="font:10px/1.3 monospace;text-align:center;margin:2px 0 4px;word-break:break-all">${hr}</div><div style="display:flex;justify-content:space-between;gap:8px"><span>Lot ${esc(b.lot)}</span><span>${d?"Best before "+dfmt(d):"No expiry"}</span></div><div style="display:flex;justify-content:space-between;gap:8px;color:#444"><span>${stor(i)}${cold(i)?", keep "+(stor(i)==="Frozen"?"frozen":"chilled"):""}</span><span>${taxOf(i)}</span></div></div>`}
+function labelOpen(sku){const i=I(sku),bt=i.batches.filter(b=>b.q.A+b.q.B>0);LBL={sku,lot:(bt[0]||i.batches[0]||{}).lot,kg:1.25,n:6};labelForm()}
+function labelForm(){const i=I(LBL.sku),bt=i.batches;
+  openModal("Print labels: "+(i.desc||i.name),`<p class="note" style="margin:0 0 10px">For goods that have no barcode of their own. The barcode holds the item code, the lot and the best-before date${i.weighed?", and the weight of each pack":""}. This is a sample label; the final design is agreed with the customer.</p>
+  <div class="grid2"><label class="f">Lot<select data-chg="lbl" data-k="lot">${bt.map(b=>`<option ${b.lot===LBL.lot?"selected":""}>${esc(b.lot)}</option>`).join("")}</select></label>${i.weighed?`<label class="f">Weight of this pack (kg)<input type="number" min="0.001" step="0.005" value="${LBL.kg}" data-chg="lbl" data-k="kg"></label>`:""}<label class="f">Number of labels<input type="number" min="1" max="60" value="${LBL.n}" data-chg="lbl" data-k="n"></label></div>
+  <div id="lblPrev" style="margin-top:10px">${labelHtml()}</div><p class="note" style="margin:8px 0 0">Label printers and scales are bought separately and are not part of the system price.</p>`,
+  `<button class="btn btn-ghost" data-act="modal-close">Close</button><button class="btn btn-accent" data-act="lbl-print">${ic("download",14)}Print labels</button>`)}
+function labelPrint(){let d=$("#printDoc");if(!d){d=document.createElement("div");d.id="printDoc";document.body.appendChild(d)}
+  d.innerHTML=`<div style="padding:12px"><style>@page{margin:10mm}</style>${Array.from({length:Math.max(1,Math.min(60,Math.round(LBL.n)||1))},()=>labelHtml()).join("")}</div>`;window.print()}
 const WH=MULTI?{A:"Warehouse A",B:"Warehouse B"}:{A:"Main warehouse"};
 const expired=b=>!!b.exp&&b.exp<TODAY;
 const sellable=(i,w)=>i.batches.filter(b=>!expired(b)).reduce((n,b)=>n+b.q[w],0);
 const totalAvail=i=>sellable(i,"A")+sellable(i,"B");
 const expMs=b=>b.exp?b.exp.getTime():9e15;
 function takeStock(i,w,q,any){let left=q;const used=[];i.batches.filter(b=>b.q[w]>1e-9&&(any||!expired(b))).sort((a,b)=>expMs(a)-expMs(b)).forEach(b=>{if(left<1e-9)return;const t=Math.min(left,b.q[w]);b.q[w]=rnd(b.q[w]-t);left=rnd(left-t);used.push({lot:b.lot,q:t})});return used}
-function addStock(i,w,q,lot,exp){let b=i.batches.find(x=>x.lot===lot);if(!b){b={lot,exp,q:{A:0,B:0}};i.batches.push(b)}b.q[w]=rnd(b.q[w]+q)}
+function addStock(i,w,q,lot,exp,cost){let b=i.batches.find(x=>x.lot===lot);if(!b){b={lot,exp,cost,q:{A:0,B:0}};i.batches.push(b)}b.q[w]=rnd(b.q[w]+q)}
 const nextExp=i=>{const b=i.batches.filter(b=>b.exp&&b.q.A+b.q.B>0).sort((a,b)=>a.exp-b.exp)[0];return b?b.exp:null};
 const expQty=(i,days)=>i.batches.filter(b=>b.exp&&dayDiff(b.exp,TODAY)>=0&&dayDiff(b.exp,TODAY)<=days).reduce((n,b)=>n+b.q.A+b.q.B,0);
 const expiredQty=i=>i.batches.filter(expired).reduce((n,b)=>n+b.q.A+b.q.B,0);
@@ -579,10 +620,12 @@ mkOrder(1015,1,0,[[1003,25],[1007,60],[1008,60]],"Pending","B","Driver A");
 mkOrder(1016,2,0,[[1009,3],[1005,10]],"Credit Hold","A","Driver B");
 [1006,1013,1015].forEach(n=>{const o=ORDERS.find(x=>x.id==="SO-"+n);o.via="Courier";o.driver="Courier X";o.track="TRK-"+(7000+n)});
 (()=>{const keep=invSeq;invSeq=4900;
- for(let n=0;n<40;n++){const cu=ri(9,60),ago=ri(3,85),k=ri(1,3),ln=[];for(let j=0;j<k;j++)ln.push([+ITEMS[ri(0,ITEMS.length-1)].sku.slice(4),ri(8,60)]);
+ for(let n=0;n<40;n++){const cu=ri(9,60),ago=ri(3,85),k=ri(1,3),ln=[];for(let j=0;j<k;j++)ln.push([+ITEMS[ri(0,NEL-1)].sku.slice(4),ri(8,60)]);
   const o=mkOrder(1101+n,cu,ago,ln,"Delivered",R()<.5?"A":"B",R()<.5?"Driver A":"Driver B");if(n%5===4){o.via="Courier";o.driver="Courier X";o.track="TRK-"+(8000+n)}
   mkInvoice(o,R()<.65?1:(R()<.5?.5:0),["Cash","Check","Bank transfer"][ri(0,2)])}
  invSeq=keep})();
+if(ITEMS.length>NEL){[[1201,1,9,[[2001,4],[2002,10],[2005,6]],"A",1],[1202,3,10,[[2003,6],[2004,5],[2006,8]],"A",.5],[1203,5,18,[[2001,3],[2003,4]],"A",0]].forEach(r=>{const o=mkOrder(r[0],r[1],r[2],r[3],"Delivered",r[4],"Driver A");mkInvoice(o,r[5])});
+ mkOrder(1204,4,0,[[2002,6],[2004,4],[2006,10]],"Pending","A","Driver B")}
 const invStatus=i=>{const bal=i.amount-i.paid;if(bal<=0)return "Paid";const d=dayDiff(i.due,TODAY);return d<0?"Overdue":d<=7?"Due Soon":"Current"};
 const invBadge={Paid:"b-ok",Overdue:"b-bad","Due Soon":"b-warn",Current:"b-info"};
 const ordBadge={Pending:"b-mute",Packed:"b-info","Out for Delivery":"b-warn",Delivered:"b-ok","Credit Hold":"b-bad"};
@@ -669,6 +712,7 @@ LP("PO-3119","Supplier F",-3,1,"B","Confirmed",[[1002,150],[1004,100]]);
 POS.forEach(p=>{p.terms=SUP(p.sup).terms;p.dp=0});
 {const q=LP("PO-3120","Supplier H",-2,1,"A","Confirmed",[[1010,40]]);q.shp="SHP-2405";SHIPMENTS.push({id:"SHP-2405",container:"",bl:"",supplier:"Supplier H",port:"Direct delivery",eta:q.expected,stage:3,wh:"A",costs:{freight:0,duties:0,brokerage:0,port:0},lines:q.lines.map(l=>({sku:l.sku,qty:l.qty})),local:true,veh:{plate:"SUP 7702",type:"Closed van",driver:"Supplier driver",owner:"Supplier H"},pay:{due:addDays(30),paid:false}})}
 {const q=LP("PO-3113","Supplier G",-6,6,"B","Confirmed",[[1009,30],[1006,60]]);q.shp="SHP-2404";SHIPMENTS.push({id:"SHP-2404",container:"",bl:"",supplier:"Supplier G",port:"Port B",eta:q.expected,stage:1,wh:"B",costs:{freight:18000,duties:0,brokerage:0,port:2500},lines:q.lines.map(l=>({sku:l.sku,qty:l.qty})),local:true,sea:{line:"Vessel line K",bl:"WB-30412",origin:"Cebu port"},veh1:{plate:"NAA 1234",type:"Closed van",driver:"Driver A",owner:"Own"},pay:{due:addDays(30),paid:false}});
+if(ITEMS.length>NEL){const q=LP("PO-3125","Supplier H",-1,0,"A","Confirmed",[[2001,6],[2003,4],[2004,5]]);q.shp="SHP-2412";SHIPMENTS.push({id:"SHP-2412",container:"",bl:"",supplier:"Supplier H",port:"Direct delivery",eta:q.expected,stage:3,wh:"A",costs:{freight:0,duties:0,brokerage:0,port:0},lines:q.lines.map(l=>({sku:l.sku,qty:l.qty})),local:true,veh:{plate:"SUP 7710",type:"Chilled van",driver:"Supplier driver",owner:"Supplier H"},pay:{due:addDays(30),paid:false}})}
   mkBill({sup:"Shipping line and trucker",po:q.id,type:"Freight, duties and fees",date:addDays(-5),due:addDays(10),amt:20500})}
 {const p=POS.find(x=>x.id==="PO-3119");p.dp=50;const amt=poTotal(p)/2,b=mkBill({sup:p.sup,po:p.id,type:"Down payment (50%)",date:addDays(-2),due:addDays(-1),amt});b.payments.push({date:addDays(-1),amt,method:"Bank transfer",ref:"BT-5130"})}
 [["PO-3116","Supplier H",-9,-6,"A",[[1001,100],[1007,150]]],["PO-3115","Supplier E",-20,-17,"A",[[1003,200]]],["PO-3114","Supplier F",-42,-40,"B",[[1009,12],[1002,120]]]].forEach((x,k)=>{
@@ -885,7 +929,7 @@ function shipNext(id,force){
   if(s.stage===2&&!s.veh&&(!s.local||s.sea)&&!force){trkForm("ship",id);return}
   if(s.stage===3&&!s.rcv){recvForm(id,true);return}
   s.stage++;
-  if(s.stage===4){const r=s.rcv;s.lines.forEach(l=>{const it=I(l.sku),rl=r.lines.find(x=>x.sku===l.sku)||{dmg:0},lot="L"+s.id.slice(4)+"-"+l.sku.slice(4);addStock(it,s.wh,l.qty-rl.dmg,lot,it.food?addDays(it.shelf):null);if(rl.dmg>0)DAMAGES.push({id:"DMG-"+(++dmgSeq),date:addDays(0),sku:l.sku,wh:s.wh,lot,qty:rl.dmg,reason:"Damaged on arrival, "+r.reason+" ("+s.id+")",src:s.id});if(it.serial)(it.sns=it.sns||[]).push(...(r.serials[l.sku]||[]))});
+  if(s.stage===4){const r=s.rcv;s.lines.forEach(l=>{const it=I(l.sku),rl=r.lines.find(x=>x.sku===l.sku)||{dmg:0},lot="L"+s.id.slice(4)+"-"+l.sku.slice(4);addStock(it,s.wh,l.qty-rl.dmg,lot,it.food?addDays(it.shelf):null,it.cost);if(rl.dmg>0)DAMAGES.push({id:"DMG-"+(++dmgSeq),date:addDays(0),sku:l.sku,wh:s.wh,lot,qty:rl.dmg,reason:"Damaged on arrival, "+r.reason+" ("+s.id+")",src:s.id});if(it.serial)(it.sns=it.sns||[]).push(...(r.serials[l.sku]||[]))});
     audit(s.id,"Shipment received",r.scanned+" pieces scanned"+(r.dmgTotal?", "+r.dmgTotal+" damaged ("+r.reason+")":", none damaged")+", at "+WH[s.wh]);
     toast(s.id+" received at "+WH[s.wh]+". All "+r.scanned+" pieces scanned, stock updated"+(r.dmgTotal?" and "+r.dmgTotal+" damaged pieces filed as damage reports.":"."))}else{audit(s.id,"Shipment moved",stg(s)[s.stage].k);toast(s.id+" is now: "+stg(s)[s.stage].k)}
   const lp=POS.find(x=>x.id&&x.shp===s.id);
@@ -894,7 +938,7 @@ function shipNext(id,force){
 }
 const scLog=(L,tot)=>`<div style="margin:0 0 10px;border:1px solid var(--border);border-radius:8px;padding:8px 10px" aria-live="polite"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:4px"><b>Scanned items (live)</b><span>${L.length} scanned${tot?" of "+tot:""}</span></div>${L.length?`<div style="max-height:150px;overflow:auto"><table><tbody>${L.slice(0,40).map(e=>`<tr><td class="num">${e.num}</td><td>${e.t}</td><td>${esc(e.name)}<br><span class="note">${e.sku}${e.sn?" · "+esc(e.sn):""}</span></td><td class="num">${e.k} of ${e.of}</td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Each scan shows here as it happens.</p>`}</div>`;
 let RCV=null;
-const rcvInit=s=>{RCV={id:s.id,sc:{},dm:{},ser:{},log:[],reason:"Broken in transit"};s.lines.forEach(l=>{RCV.sc[l.sku]=0;RCV.dm[l.sku]=0;RCV.ser[l.sku]=[]})};
+const rcvInit=s=>{RCV={id:s.id,sc:{},dm:{},ser:{},log:[],tmp:{},reason:"Broken in transit"};s.lines.forEach(l=>{RCV.sc[l.sku]=0;RCV.dm[l.sku]=0;RCV.ser[l.sku]=[]})};
 function recvScan(raw){
   const s=SHIPMENTS.find(x=>x.id===RCV.id),v=String(raw||"").trim();if(!v)return false;
   const parts=v.split("/").map(x=>x.trim()),code=parts[0].toLowerCase(),serial=parts[1],l=s.lines.find(x=>{const i=I(x.sku);return [i.sku,i.pn,i.model].some(y=>y&&y.toLowerCase()===code)});
@@ -913,6 +957,7 @@ function recvForm(id,focus){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="scIn" placeholder="Scan or type a code, then Enter" style="flex:1;min-width:200px" autocomplete="off"><button class="btn btn-ghost btn-sm" data-act="rc-sim">Simulate scan</button><button class="btn btn-ghost btn-sm" data-act="rc-all">Scan all remaining (demo)</button></div>
   ${scLog(RCV.log,tot)}
   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Expected</th><th class="num">Scanned</th><th class="num">Damaged</th><th>Status</th></tr></thead><tbody>${s.lines.map(l=>{const it=I(l.sku),g=RCV.sc[l.sku],ok=g===l.qty;return `<tr><td>${it.name}<br><span class="note">${it.sku} · ${it.pn||"-"} · ${it.model||"-"}${it.serial?" · serial tracked":""}</span></td><td class="num">${l.qty}</td><td class="num"><b>${g}</b></td><td class="num"><input type="number" min="0" max="${g}" value="${RCV.dm[l.sku]}" data-chg="rcdmg" data-id="${l.sku}" style="width:64px" aria-label="Damaged pieces"></td><td><span class="badge ${ok?"b-ok":"b-warn"}">${ok?"Complete":(l.qty-g)+" to scan"}</span></td></tr>`}).join("")}</tbody></table></div>
+  ${tmpIn(RCV.tmp,s.lines.map(l=>I(l.sku)),"rc","receiving")}
   <div class="sum"><div><span>Scanned</span><span>${sc} of ${tot} pieces</span></div><div><span>Reported damaged</span><span>${dm} pieces</span></div></div>
   <label class="f" style="margin-top:10px">Damage reason (if any)<select data-chg="rcwhy">${["Broken in transit","Water damage","Handling","Wrong or missing parts","Other"].map(x=>`<option ${x===RCV.reason?"selected":""}>${x}</option>`).join("")}</select></label>
   ${done?"":`<p class="note" style="margin-top:8px">Receiving unlocks when every piece has been scanned.</p>`}`,
@@ -920,7 +965,7 @@ function recvForm(id,focus){
   if(focus){const e=$("#scIn");if(e)e.focus()}
 }
 let PCK=null;
-const pckInit=o=>{PCK={id:o.id,sc:{},ser:{},log:[]};o.lines.forEach(l=>{PCK.sc[l.sku]=0;PCK.ser[l.sku]=[]})};
+const pckInit=o=>{PCK={id:o.id,sc:{},ser:{},log:[],tmp:{}};o.lines.forEach(l=>{PCK.sc[l.sku]=0;PCK.ser[l.sku]=[]})};
 function pckScan(raw){
   const o=ORDERS.find(x=>x.id===PCK.id),v=String(raw||"").trim();if(!v)return false;
   const parts=v.split("/").map(x=>x.trim()),code=parts[0].toLowerCase(),serial=parts[1],l=o.lines.find(x=>{const i=I(x.sku);return [i.sku,i.pn,i.model].some(y=>y&&y.toLowerCase()===code)});
@@ -938,6 +983,7 @@ function pckForm(id,focus){
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="pkIn" placeholder="Scan or type a code, then Enter" style="flex:1;min-width:200px" autocomplete="off"><button class="btn btn-ghost btn-sm" data-act="pk-sim">Simulate scan</button><button class="btn btn-ghost btn-sm" data-act="pk-all">Scan all remaining (demo)</button></div>
   ${scLog(PCK.log,tot)}
   <div class="tw"><table><thead><tr><th>Item</th><th class="num">To pack</th><th class="num">Scanned</th><th>Status</th></tr></thead><tbody>${o.lines.map(l=>{const it=I(l.sku),need=l.qty+(l.buf||0),g=PCK.sc[l.sku],ok=g===need;return `<tr><td>${it.name}<br><span class="note">${it.sku} · ${it.pn||"-"} · ${it.model||"-"}${it.serial?" · serial tracked":""}</span></td><td class="num">${need}</td><td class="num"><b>${g}</b></td><td><span class="badge ${ok?"b-ok":"b-warn"}">${ok?"Complete":(need-g)+" to scan"}</span></td></tr>`}).join("")}</tbody></table></div>
+  ${tmpIn(PCK.tmp,o.lines.map(l=>I(l.sku)),"pk","loading")}
   <div class="sum"><div><span>Scanned</span><span>${sc} of ${tot} pieces</span></div></div>
   ${done?"":`<p class="note" style="margin-top:8px">Packing unlocks when every piece has been scanned.</p>`}`,
   `<button class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-accent" data-act="pk-confirm" data-id="${id}" ${done?"":"disabled"}>Mark as packed</button>`);
@@ -948,7 +994,7 @@ function pckSim(){const o=ORDERS.find(x=>x.id===PCK.id),l=o.lines.find(x=>PCK.sc
 function pckConfirm(id){
   const o=ORDERS.find(x=>x.id===id);if(!PCK||PCK.id!==id||!perm("so_run","Packing an order"))return;
   const tot=o.lines.reduce((n,l)=>n+l.qty+(l.buf||0),0),sc=o.lines.reduce((n,l)=>n+PCK.sc[l.sku],0);if(sc<tot){toast("Scan every piece before packing.");return}
-  o.sers=PCK.ser;o.status="Packed";audit(o.id,"Order packed",sc+" pieces scanned, "+CUSTNAME(o.cust));toast(o.id+" packed. All "+sc+" pieces scanned.");PCK=null;closeModal();renderPage();
+  o.sers=PCK.ser;o.temps=PCK.tmp;o.status="Packed";audit(o.id,"Order packed",sc+" pieces scanned, "+CUSTNAME(o.cust));toast(o.id+" packed. All "+sc+" pieces scanned.");PCK=null;closeModal();renderPage();
 }
 function recvAll(){const s=SHIPMENTS.find(x=>x.id===RCV.id);s.lines.forEach(l=>{while(RCV.sc[l.sku]<l.qty&&recvScan(I(l.sku).sku));});recvForm(RCV.id,true)}
 function recvSim(){const s=SHIPMENTS.find(x=>x.id===RCV.id),l=s.lines.find(x=>RCV.sc[x.sku]<x.qty);if(l)recvScan(I(l.sku).sku);recvForm(RCV.id,true)}
@@ -957,10 +1003,10 @@ function recvConfirm(id){
   const s=SHIPMENTS.find(x=>x.id===id);if(!RCV||RCV.id!==id)return;
   const sc=s.lines.reduce((n,l)=>n+RCV.sc[l.sku],0),tot=s.lines.reduce((n,l)=>n+l.qty,0);if(sc!==tot){toast("Scan every piece before receiving.");return}
   const dm=s.lines.reduce((n,l)=>n+RCV.dm[l.sku],0);
-  s.rcv={by:ROLE,date:new Date(),scanned:sc,dmgTotal:dm,reason:RCV.reason,serials:RCV.ser,lines:s.lines.map(l=>({sku:l.sku,expected:l.qty,scanned:RCV.sc[l.sku],dmg:RCV.dm[l.sku]}))};
+  s.rcv={by:ROLE,date:new Date(),scanned:sc,dmgTotal:dm,reason:RCV.reason,serials:RCV.ser,temps:RCV.tmp,lines:s.lines.map(l=>({sku:l.sku,expected:l.qty,scanned:RCV.sc[l.sku],dmg:RCV.dm[l.sku]}))};
   RCV=null;shipNext(id,true);
 }
-function rcvReport(s){const r=s.rcv;return `<h4 style="margin:14px 0 6px">Receiving report</h4><p class="note" style="margin:0 0 6px">Scanned by ${esc(r.by)}, ${tfmt(r.date)}. ${r.dmgTotal?r.dmgTotal+" damaged ("+esc(r.reason)+").":"No damage reported."}</p><div class="tw"><table><thead><tr><th>Item</th><th class="num">Expected</th><th class="num">Scanned</th><th class="num">Damaged</th><th class="num">Received</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${I(l.sku).name}</td><td class="num">${l.expected}</td><td class="num">${l.scanned}</td><td class="num">${l.dmg}</td><td class="num">${l.expected-l.dmg}</td></tr>`).join("")}</tbody></table></div>`}
+function rcvReport(s){const r=s.rcv;return `<h4 style="margin:14px 0 6px">Receiving report</h4><p class="note" style="margin:0 0 6px">Scanned by ${esc(r.by)}, ${tfmt(r.date)}. ${r.dmgTotal?r.dmgTotal+" damaged ("+esc(r.reason)+").":"No damage reported."}</p><div class="tw"><table><thead><tr><th>Item</th><th class="num">Expected</th><th class="num">Scanned</th><th class="num">Damaged</th><th class="num">Received</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${I(l.sku).name}</td><td class="num">${l.expected}</td><td class="num">${l.scanned}</td><td class="num">${l.dmg}</td><td class="num">${l.expected-l.dmg}</td></tr>`).join("")}</tbody></table></div>`+tmpSum(r.temps)}
 function rSales(){
   const f=FIL.sales, rows=ORDERS.filter(o=>(f==="All"||o.status===f)&&(FIL.salesCh==="All"||(o.ch||"Offline")===FIL.salesCh)).slice().sort((a,b)=>b.date-a.date||b.id.localeCompare(a.id)), uo=unitsOut(30);
   const perItem=`<div class="panel"><h2>Units out per item (last 30 days)</h2><div class="tw"><table><thead><tr><th>Item</th><th class="num">Qty out</th><th class="num">Sales value</th></tr></thead><tbody>${uo.map(x=>`<tr><td>${I(x.sku).name}</td><td class="num">${fq(x.sku,x.q)}</td><td class="num">${money(x.v)}</td></tr>`).join("")}<tr><td><b>Total</b></td><td class="num"><b>${NUM.format(uo.reduce((n,x)=>n+x.q,0))} units</b></td><td class="num"><b>${money(uo.reduce((n,x)=>n+x.v,0))}</b></td></tr></tbody></table></div></div>`;
@@ -1023,7 +1069,7 @@ function pdcMove(id,k,to){const i=INVOICES.find(x=>x.id===id),p=i.pdcs[k];p.stat
 function invModal(id){
   const i=INVOICES.find(x=>x.id===id), bal=i.amount-i.paid, s=invStatus(i);
   openModal(i.id+" · "+CUSTNAME(i.cust),`<div class="kv"><div><b>Sales order</b>${i.so}</div><div><b>Status</b><span class="badge ${invBadge[s]}">${s}</span></div><div><b>Delivered</b>${dfmt(i.issued)}</div><div><b>Due (Net ${i.terms})</b>${dfmt(i.due)}</div></div>
-  <div class="sum" style="margin:0 0 14px"><div><span>Invoice amount</span><span>${money(i.amount)}</span></div><div><span>Paid so far</span><span>${money(i.paid)}</span></div><div class="tot"><span>Balance</span><span>${money(bal)}</span></div></div>
+  <div class="sum" style="margin:0 0 14px"><div><span>Invoice amount</span><span>${money(i.amount)}</span></div>${vatRows(ORDERS.find(x=>x.id===i.so))}<div><span>Paid so far</span><span>${money(i.paid)}</span></div><div class="tot"><span>Balance</span><span>${money(bal)}</span></div></div>
   ${i.payments.length?`<h4 style="margin-bottom:6px">Payments</h4><div class="tw" style="margin-bottom:14px"><table><tbody>${i.payments.map(p=>`<tr><td>${dfmt(p.date)}</td><td>${p.method}</td><td>${p.ref}</td><td>${p.proof?`<a href="${p.proof.url}" target="_blank" rel="noopener" title="${esc(p.proof.name)}">${ic("upload",13)} ${esc(p.proof.name.length>18?p.proof.name.slice(0,15)+"...":p.proof.name)}</a>`:`<span class="note">No proof</span>`}</td><td class="num">${money(p.amt)}</td></tr>`).join("")}</tbody></table></div>`:""}
   ${bal>0&&!can("pay")?noPerm("Recording a payment"):""}${bal>0&&can("pay")?`<h4 style="margin-bottom:8px">Record payment</h4><div class="grid2"><label class="f">Amount (PHP)<input id="payAmt" type="number" min="1" max="${bal}" value="${bal}"></label><label class="f">Method<select id="payMethod"><option>Cash</option><option>Check</option><option>PDC</option><option>Bank transfer</option></select></label></div><div class="grid2"><label class="f">Reference<input id="payRef" placeholder="Check no. or transfer ref."></label><label class="f">PDC check date<input id="payPdc" type="date" value="${ymdv(addDays(30))}"></label></div><p class="note" style="margin:0 0 8px">For a post-dated check (PDC), the invoice stays open until the check clears. Check date is used for PDC only.</p><label class="f">Proof of payment (optional)<input id="payProof" type="file" accept="image/*,.pdf"></label><p class="note" style="margin:0">Deposit slip, transfer receipt or check photo. Image or PDF.</p>`:""}`,
   `<button class="btn btn-ghost" data-act="modal-close">Close</button><button class="btn btn-ghost" data-act="pdf-inv" data-id="${i.id}">${ic("download",14)}PDF</button>${bal>0?`<button class="btn btn-ghost" data-act="remind" data-id="${i.cust}">Send reminder</button>${can("pay")?`<button class="btn btn-accent" data-act="pay" data-id="${i.id}">Save payment</button>`:""}`:""}`);
@@ -1100,10 +1146,10 @@ function catDel(old){
 }
 const SET={stockRule:"block",cash:2500000,assumeOverdue:true};
 function demoPanel(){
-  return `<div class="panel" style="max-width:640px"><h2>Demo data and options</h2><div class="grid2"><label class="f">Warehouses<select id="cfgWh"><option value="1" ${CFG.wh===1?"selected":""}>One warehouse</option><option value="2" ${CFG.wh===2?"selected":""}>Two warehouses with transfers</option></select></label><label class="f">Import costs<select id="cfgImp"><option value="0" ${CFG.imports?"":"selected"}>Off (supplier PO and receiving only)</option><option value="1" ${CFG.imports?"selected":""}>On (freight, duties, brokerage, landed cost)</option></select></label></div><p class="note" style="margin:8px 0 12px">Changing these reloads the demo with fresh sample data. Expiry and batch tracking follow each item category and show only when an item is perishable.</p><button class="btn btn-primary" data-act="cfg-ask">Apply and reload</button></div>`;
+  return `<div class="panel" style="max-width:640px"><h2>Demo data and options</h2><div class="grid2"><label class="f">Sample data<select id="cfgData"><option value="both" ${CFG.data==="both"?"selected":""}>Groceries and electronics</option><option value="electronics" ${CFG.data==="electronics"?"selected":""}>Electronics only</option></select></label><label class="f">Warehouses<select id="cfgWh"><option value="1" ${CFG.wh===1?"selected":""}>One warehouse</option><option value="2" ${CFG.wh===2?"selected":""}>Two warehouses with transfers</option></select></label><label class="f">Import costs<select id="cfgImp"><option value="0" ${CFG.imports?"":"selected"}>Off (supplier PO and receiving only)</option><option value="1" ${CFG.imports?"selected":""}>On (freight, duties, brokerage, landed cost)</option></select></label></div><p class="note" style="margin:8px 0 12px">Changing these reloads the demo with fresh sample data. Expiry and batch tracking follow each item category and show only when an item is perishable.</p><button class="btn btn-primary" data-act="cfg-ask">Apply and reload</button></div>`;
 }
 function cfgAsk(){openModal("Reload with new data?",`<p style="margin:0">This replaces the sample data and any changes made in this session, then reloads the demo.</p>`,`<button class="btn btn-ghost" data-act="modal-close">Cancel</button><button class="btn btn-accent" data-act="cfg-go">Reload demo</button>`)}
-function cfgGo(){const c={data:"electronics",wh:+$("#cfgWh").value,imports:+$("#cfgImp").value};try{localStorage.setItem("loftdemo.cfg",JSON.stringify(c))}catch(e){}location.href=location.pathname+"?data="+c.data+"&wh="+c.wh+"&imports="+c.imports}
+function cfgGo(){const c={data:$("#cfgData").value,wh:+$("#cfgWh").value,imports:+$("#cfgImp").value};try{localStorage.setItem("loftdemo.cfg",JSON.stringify(c))}catch(e){}location.href=location.pathname+"?data="+c.data+"&wh="+c.wh+"&imports="+c.imports}
 function rSettings(){
   return `${can("admin")?demoPanel():""}${can("admin")?`<div class="panel" style="max-width:640px"><h2>Company settings</h2><div class="grid2"><label class="f">Company name<input value="Company A Distribution"></label><label class="f">Admin email<input value="admin@companya.example"></label>
   <label class="f">Default credit terms<select><option>Net 15 days</option><option>Net 30 days</option><option>Net 45 days</option><option>Net 60 days</option></select></label><label class="f">Reminder before due date (days)<input type="number" value="7"></label>
@@ -1214,9 +1260,9 @@ function itemModal0(sku){
   DAMAGES.filter(d=>d.sku===sku).forEach(d=>mv.push({d:d.date,t:"Damage "+d.id+" ("+d.reason+")",w:d.wh,q:-d.qty}));
   mv.sort((a,b)=>b.d-a.d);
   const bt=i.batches.filter(b=>b.q.A+b.q.B>0).sort((a,b)=>expMs(a)-expMs(b));
-  openModal(i.name,`<div class="kv"><div><b>SKU</b>${i.sku}</div><div><b>Product number</b>${i.pn||"-"}</div><div><b>Model number</b>${i.model||"-"}</div><div><b>Category</b>${i.cat}</div><div><b>Serial number tracking</b>${i.serial?"Yes, scanned on receiving":"No"}</div><div><b>Unit</b>Piece</div><div><b>Reserved (open orders)</b>${fq(i.sku,reservedQty(i))}</div><div><b>Available to sell</b>${fq(i.sku,Math.max(0,totalStock(i)-reservedQty(i)))}</div><div><b>Released (out for delivery)</b>${fq(i.sku,sumQty(["Out for Delivery"],i.sku))}</div><div><b>Delivered (all time)</b>${fq(i.sku,sumQty(["Delivered"],i.sku))}</div><div><b>Returned (accepted)</b>${fq(i.sku,RETURNS.filter(r=>r.sku===i.sku&&r.status!=="Rejected"&&r.status!=="For inspection").reduce((n,r)=>n+r.qty,0))}</div>${i.serial?`<div><b>Warranty</b>${i.warr||12} months</div>`:""}<div><b>Selling price</b>${money(i.price)} / ${uom(i.uom).s}</div>${can("cost")?`<div><b>Cost</b>${money(i.cost)} / ${uom(i.uom).s}</div>`:""}${MULTI?`<div><b>Warehouse A</b>${fq(i.sku,i.stock.A)}</div><div><b>Warehouse B</b>${fq(i.sku,i.stock.B)}</div>`:`<div><b>On hand</b>${fq(i.sku,i.stock.A)}</div>`}<div><b>Incoming</b>${fq(i.sku,incoming(sku)||0)}</div></div>
-  <h4 style="margin-bottom:8px">${HASEXP?"Batches":"Receipts"}${i.food?" (sold first-expiring, first-out)":""}</h4><div class="tw" style="margin-bottom:14px"><table><thead><tr><th>Lot</th>${HASEXP?`<th>Expiry</th>`:""}<th class="num">${MULTI?"Wh A":"Quantity"}</th>${MULTI?`<th class="num">Wh B</th>`:""}</tr></thead><tbody>${bt.map(b=>{const n=b.exp?dayDiff(b.exp,TODAY):null;return `<tr><td>${b.lot}</td>${HASEXP?`<td>${b.exp?dfmt(b.exp)+' <span class="badge '+(n<0?"b-bad":n<=30?"b-warn":"b-mute")+'">'+(n<0?"Expired":n<=30?n+" days left":"In date")+"</span>":"No expiry"}</td>`:""}<td class="num">${fq(i.sku,b.q.A)}</td>${MULTI?`<td class="num">${fq(i.sku,b.q.B)}</td>`:""}</tr>`}).join("")||`<tr><td colspan="4">No stock on hand.</td></tr>`}</tbody></table></div>
-  ${i.serial&&i.sns&&i.sns.length?`<h4 style="margin-bottom:8px">Serial numbers received (latest 10 of ${i.sns.length})</h4><p class="note" style="margin:0 0 14px">${i.sns.slice(-10).reverse().join(", ")}</p>`:""}<h4 style="margin-bottom:8px">Stock movements</h4><div class="tw"><table><thead><tr><th>Date</th><th>Movement</th><th>Warehouse</th><th class="num">Quantity</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${dfmt(m.d)}</td><td>${m.t}</td><td>${WH[m.w]}</td><td class="num" style="color:var(${m.q<0?"--bad":"--ok"})">${m.q>0?"+":"-"}${fq(i.sku,Math.abs(m.q))}</td></tr>`).join("")||`<tr><td colspan="4">No movements yet.</td></tr>`}</tbody></table></div>`,`<button class="btn btn-ghost" data-act="modal-close">Close</button>`);
+  openModal(i.name,`<div class="kv"><div><b>SKU</b>${i.sku}</div><div><b>Product number</b>${i.pn||"-"}</div><div><b>Model number</b>${i.model||"-"}</div><div><b>Category</b>${i.cat}</div><div><b>Serial number tracking</b>${i.serial?"Yes, scanned on receiving":"No"}</div><div><b>Unit</b>${i.uom}${i.alts.length?" (also "+i.alts.map(a=>a.u).join(", ")+")":""}</div>${HASEXP?`<div><b>Storage</b>${stor(i)}</div><div><b>Tax status</b>${taxOf(i)}</div>${i.weighed?`<div><b>Sold by weight</b>Yes, priced per ${i.alts[0].u.toLowerCase()}</div>`:""}`:""}<div><b>Reserved (open orders)</b>${fq(i.sku,reservedQty(i))}</div><div><b>Available to sell</b>${fq(i.sku,Math.max(0,totalStock(i)-reservedQty(i)))}</div><div><b>Released (out for delivery)</b>${fq(i.sku,sumQty(["Out for Delivery"],i.sku))}</div><div><b>Delivered (all time)</b>${fq(i.sku,sumQty(["Delivered"],i.sku))}</div><div><b>Returned (accepted)</b>${fq(i.sku,RETURNS.filter(r=>r.sku===i.sku&&r.status!=="Rejected"&&r.status!=="For inspection").reduce((n,r)=>n+r.qty,0))}</div>${i.serial?`<div><b>Warranty</b>${i.warr||12} months</div>`:""}<div><b>Selling price</b>${money(i.price)} / ${uom(i.uom).s}</div>${can("cost")?`<div><b>Cost</b>${money(i.cost)} / ${uom(i.uom).s}</div>`:""}${MULTI?`<div><b>Warehouse A</b>${fq(i.sku,i.stock.A)}</div><div><b>Warehouse B</b>${fq(i.sku,i.stock.B)}</div>`:`<div><b>On hand</b>${fq(i.sku,i.stock.A)}</div>`}<div><b>Incoming</b>${fq(i.sku,incoming(sku)||0)}</div></div>
+  <h4 style="margin-bottom:8px">${HASEXP?"Batches":"Receipts"}${i.food?" (sold first-expiring, first-out)":""}</h4><div class="tw" style="margin-bottom:14px"><table><thead><tr><th>Lot</th>${HASEXP?`<th>Expiry</th>`:""}${HASEXP&&can("cost")?`<th class="num">Batch cost / ${uom(i.uom).s}</th><th class="num">Margin</th>`:""}<th class="num">${MULTI?"Wh A":"Quantity"}</th>${MULTI?`<th class="num">Wh B</th>`:""}</tr></thead><tbody>${bt.map(b=>{const n=b.exp?dayDiff(b.exp,TODAY):null;return `<tr><td>${b.lot}</td>${HASEXP?`<td>${b.exp?dfmt(b.exp)+' <span class="badge '+(n<0?"b-bad":n<=30?"b-warn":"b-mute")+'">'+(n<0?"Expired":n<=30?n+" days left":"In date")+"</span>":"No expiry"}</td>`:""}${HASEXP&&can("cost")?`<td class="num">${money(bcost(b,i))}</td><td class="num">${Math.round((i.price-bcost(b,i))/i.price*100)}%</td>`:""}<td class="num">${fq(i.sku,b.q.A)}</td>${MULTI?`<td class="num">${fq(i.sku,b.q.B)}</td>`:""}</tr>`}).join("")||`<tr><td colspan="4">No stock on hand.</td></tr>`}</tbody></table></div>
+  ${i.serial&&i.sns&&i.sns.length?`<h4 style="margin-bottom:8px">Serial numbers received (latest 10 of ${i.sns.length})</h4><p class="note" style="margin:0 0 14px">${i.sns.slice(-10).reverse().join(", ")}</p>`:""}<h4 style="margin-bottom:8px">Stock movements</h4><div class="tw"><table><thead><tr><th>Date</th><th>Movement</th><th>Warehouse</th><th class="num">Quantity</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${dfmt(m.d)}</td><td>${m.t}</td><td>${WH[m.w]}</td><td class="num" style="color:var(${m.q<0?"--bad":"--ok"})">${m.q>0?"+":"-"}${fq(i.sku,Math.abs(m.q))}</td></tr>`).join("")||`<tr><td colspan="4">No movements yet.</td></tr>`}</tbody></table></div>`,`<button class="btn btn-ghost" data-act="modal-close">Close</button>${HASEXP?`<button class="btn btn-ghost" data-act="lbl-open" data-id="${i.sku}">Print labels</button>`:""}`);
 }
 function dmgPanel(){
   return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Damage and write-offs</h2>${can("writeoff")?`<button class="btn btn-primary btn-sm" data-act="dmg-new">${ic("plus",14)}Report damage</button>`:""}</div><div class="tw"><table><thead><tr><th>Report</th><th>Date</th><th>Item</th><th>Warehouse</th><th>Lot</th><th class="num">Qty</th><th>Reason</th>${can("cost")?`<th class="num">Cost value</th>`:""}<th></th></tr></thead><tbody>${DAMAGES.slice().reverse().map(d=>`<tr><td><b>${d.id}</b></td><td>${dfmt(d.date)}</td><td>${I(d.sku).name}</td><td>${WH[d.wh]}</td><td>${d.lot}</td><td class="num">${fq(d.sku,d.qty)}</td><td>${d.reason}</td>${can("cost")?`<td class="num">${money(d.qty*I(d.sku).cost)}</td>`:""}<td>${d.rtv?`<span class="badge b-info">${d.rtv}</span>`:can("writeoff")?`<button class="btn btn-ghost btn-sm" data-act="rtv-new" data-id="${d.id}">Return to vendor</button>`:""}</td></tr>`).join("")}</tbody></table></div><p class="note" style="margin-top:8px">A damage report removes the stock right away, earliest expiry first, and feeds the Damage report.</p></div>`;
@@ -1390,7 +1436,7 @@ function ordSn(o,sku){const it=I(sku);if(o.sers&&o.sers[sku]&&o.sers[sku].length
 const shSn=(s,sku)=>{const a=s.rcv&&s.rcv.serials&&s.rcv.serials[sku];if(a&&a.length)return a.join(", ");if(!I(sku).serial)return "Not serial-tracked";if(s.stage<4)return "Recorded when scanned at receiving";const q=Math.min(Math.round(s.lines.find(l=>l.sku===sku).qty),60),b="SN"+sku.replace(/\D/g,"")+"-"+s.id.replace(/\D/g,"")+"-";return Array.from({length:q},(_,k)=>b+String(k+1).padStart(2,"0")).join(", ")};
 const snRows=(o,l,cells)=>[cells,{span:"Serial no.:<br>"+esc(ordSn(o,l.sku)).split(", ").join("<br>")}];
 function pdfInv(id){const i=INVOICES.find(x=>x.id===id),o=ORDERS.find(x=>x.id===i.so),bal=i.amount-i.paid;
-  pdfDoc("Invoice "+i.id,[["Customer",esc(CUSTNAME(i.cust))],["Sales order",esc(i.so)],["Delivered",dfmt(i.issued)],["Due (Net "+i.terms+")",dfmt(i.due)],["Status",invStatus(i)],["Paid so far",money(i.paid)],["Balance",money(bal)]],
+  pdfDoc("Invoice "+i.id,[["Customer",esc(CUSTNAME(i.cust))],["Sales order",esc(i.so)],["Delivered",dfmt(i.issued)],["Due (Net "+i.terms+")",dfmt(i.due)],["Status",invStatus(i)],["Paid so far",money(i.paid)],["Balance",money(bal)]].concat(vatMeta(o)),
   ["Item (product no. / model no.)","Qty","Unit price","Amount"],(o?o.lines:[]).flatMap(l=>snRows(o,l,[esc(I(l.sku).name),fq(l.sku,l.qty),money(I(l.sku).price),money(l.qty*I(l.sku).price)])),["Invoice amount","","",money(i.amount)],i.credits?"Credit notes applied: "+money(i.credits)+".":"")}
 function pdfSo(id){const o=ORDERS.find(x=>x.id===id),tot=o.lines.reduce((n,l)=>n+l.qty*I(l.sku).price,0);
   pdfDoc("Sales order "+o.id,[["Customer",esc(CUSTNAME(o.cust))],["Date",dfmt(o.date)],["Channel",esc(o.ch||"Offline")],["Warehouse",WH[o.wh]],["Delivery",o.via==="Courier"?"Third-party courier":esc((vehOf(o)||{}).plate||"Own truck")+(o.driver?", "+esc(o.driver):"")]]  ,
@@ -2053,7 +2099,7 @@ document.addEventListener("click",e=>{
   else if(a==="so")soModal(id);else if(a==="so-next")soNext(id);else if(a==="so-edit"){const o=ORDERS.find(x=>x.id===id);closeModal();soNew(o)}else if(a==="dlv-save")dlvSave(id);else if(a==="so-new")soNew();else if(a==="so-create")soCreate();
   else if(a==="inv")invModal(id);else if(a==="pay")pay(id);
   else if(a==="save")toast("Settings saved.");
-  else if(a==="cfg-ask")cfgAsk();else if(a==="cfg-go")cfgGo();
+  else if(a==="lbl-open")labelOpen(id);else if(a==="lbl-print")labelPrint();else if(a==="cfg-ask")cfgAsk();else if(a==="cfg-go")cfgGo();
   else if(a==="view-as"){ROLE=id;applyRole();renderPage();toast("Now viewing as "+ROLE+".")}else if(a==="invite")usrForm();else if(a==="usr-edit")usrForm(+id);else if(a==="usr-save")usrSave(id);
   else if(a==="alerts")showAlerts();
   else if(a==="pmenu"){$("#pmenu").classList.toggle("open")}
@@ -2103,6 +2149,8 @@ document.addEventListener("change",e=>{const t=e.target.closest("[data-chg]");if
   else if(c==="nsstock"||c==="nsrow")nsStockUpd()
   else if(c==="rcdmg"){RCV.dm[t.dataset.id]=Math.min(RCV.sc[t.dataset.id],Math.max(0,parseInt(t.value)||0));recvForm(RCV.id)}
   else if(c==="rcwhy")RCV.reason=t.value
+  else if(c==="tmp"){const T=(t.dataset.w==="rc"?RCV:PCK).tmp,id=t.dataset.id;(T[id]=T[id]||{})[t.dataset.k]=t.value}
+  else if(c==="lbl"){const k=t.dataset.k;LBL[k]=k==="lot"?t.value:(parseFloat(t.value)||0);$("#lblPrev").innerHTML=labelHtml()}
   else if(c==="repdate"){if(!t.value)return;FIL[t.dataset.id==="from"?"repFrom":"repTo"]=t.value;if(!FIL.repFrom)FIL.repFrom=ymdv(addDays(-30));if(!FIL.repTo)FIL.repTo=ymdv(addDays(0));
     if(FIL.repFrom>FIL.repTo){if(t.dataset.id==="from")FIL.repTo=FIL.repFrom;else FIL.repFrom=FIL.repTo;toast("The start date was after the end date, so I matched them.")}renderPage()}
   else if(c==="role"){ROLE=t.value;applyRole();if(!pageOK(page))setPage(ROLES[ROLE].pages[0]);else renderPage();toast("Now viewing as "+ROLE+".")}
